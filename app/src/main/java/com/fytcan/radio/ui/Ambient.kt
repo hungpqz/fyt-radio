@@ -60,7 +60,7 @@ fun AmbientScreen(onExit: () -> Unit) {
     DisposableEffect(Unit) { InfoRepo.start(ctx); onDispose { } }
     BackHandler(onBack = onExit)
 
-    val minute = now / 60_000
+    val minute = (now / 60_000).toInt()
     val dx by animateDpAsState(((minute * 7) % 25 - 12).dp, tween(2000), label = "dx")
     val dy by animateDpAsState(((minute * 11) % 19 - 9).dp, tween(2000), label = "dy")
     val (d, m, y) = ymd(now)
