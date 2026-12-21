@@ -8,6 +8,7 @@ enum class Genre(val label: String) {
     TRAFFIC("Giao thông"),
     MUSIC("Âm nhạc"),
     CULTURE("Văn hóa"),
+    LOCAL("Địa phương"),
     WORLD("Quốc tế"),
     OTHER("Khác"),
 }

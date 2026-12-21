@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Thời tiết theo vị trí xe (tùy chọn, chỉ hỏi khi chọn "Vị trí của xe"). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Tự cập nhật: tải APK mới từ trang phát hành của repo rồi mở trình cài của Android. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

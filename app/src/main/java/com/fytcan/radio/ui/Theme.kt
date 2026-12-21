@@ -97,6 +97,20 @@ object RIcons {
         moveTo(18.5f, 5.5f); arcTo(9.2f, 9.2f, 0f, false, true, 18.5f, 18.5f)
     }
 
+    val Moon = icon("moon") {
+        moveTo(20f, 14.5f)
+        arcTo(8.5f, 8.5f, 0f, true, true, 9.5f, 4f)
+        arcTo(7f, 7f, 0f, false, false, 20f, 14.5f)
+        close()
+    }
+    val Stop = icon("stop") { moveTo(6.5f, 6.5f); lineTo(17.5f, 6.5f); lineTo(17.5f, 17.5f); lineTo(6.5f, 17.5f); close() }
+    val Paper = icon("paper", stroke = true) {
+        moveTo(5f, 4.5f); lineTo(16f, 4.5f); lineTo(16f, 19.5f); lineTo(6.5f, 19.5f)
+        arcTo(1.5f, 1.5f, 0f, false, true, 5f, 18f); close()
+        moveTo(16f, 9f); lineTo(19f, 9f); lineTo(19f, 18f); arcTo(1.5f, 1.5f, 0f, false, true, 16f, 18f)
+        moveTo(8f, 8.5f); lineTo(13f, 8.5f); moveTo(8f, 12f); lineTo(13f, 12f); moveTo(8f, 15.5f); lineTo(11f, 15.5f)
+    }
+
     private fun icon(name: String, stroke: Boolean = false, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             if (stroke) {

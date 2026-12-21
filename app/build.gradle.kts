@@ -15,7 +15,7 @@ android {
         // CI truyền -PciBuild=<số lần chạy> để versionCode luôn tăng (cần cho tự cập nhật).
         val ciBuild = (project.findProperty("ciBuild") as String?)?.toIntOrNull()
         versionCode = if (ciBuild != null) 1000 + ciBuild else 1
-        versionName = "1.0.0" + (ciBuild?.let { "-b$it" } ?: "")
+        versionName = "1.1.0" + (ciBuild?.let { "-b$it" } ?: "")
         buildConfigField("String", "UPDATE_BASE",
             "\"https://github.com/hungpqz/fyt-radio/releases/download/latest/\"")
     }

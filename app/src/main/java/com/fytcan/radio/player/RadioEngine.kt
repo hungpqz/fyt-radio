@@ -20,6 +20,7 @@ import com.fytcan.radio.core.RadioBrowser
 import com.fytcan.radio.core.Station
 import com.fytcan.radio.data.Net
 import com.fytcan.radio.data.Store
+import com.fytcan.radio.news.NewsReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -290,17 +291,21 @@ object RadioEngine {
         override fun isCommandAvailable(command: Int): Boolean = command in extra || super.isCommandAvailable(command)
         override fun hasNextMediaItem(): Boolean = true
         override fun hasPreviousMediaItem(): Boolean = true
-        override fun seekToNext() = RadioEngine.next()
-        override fun seekToNextMediaItem() = RadioEngine.next()
-        override fun seekToPrevious() = RadioEngine.previous()
-        override fun seekToPreviousMediaItem() = RadioEngine.previous()
+        // Đang đọc bản tin: các phím điều khiển bản tin.
+        private val news: Boolean get() = NewsReader.state.value.active
+
+        override fun seekToNext() = if (news) NewsReader.next() else RadioEngine.next()
+        override fun seekToNextMediaItem() = seekToNext()
+        override fun seekToPrevious() = if (news) NewsReader.previous() else RadioEngine.previous()
+        override fun seekToPreviousMediaItem() = seekToPrevious()
 
         override fun play() {
+            if (news) { NewsReader.toggle(); return }
             val st = playbackState
             if (st == Player.STATE_IDLE || st == Player.STATE_ENDED) RadioEngine.resume() else super.play()
         }
 
-        override fun pause() = RadioEngine.pause()
-        override fun stop() = RadioEngine.pause()
+        override fun pause() = if (news) NewsReader.toggle() else RadioEngine.pause()
+        override fun stop() = if (news) NewsReader.stop() else RadioEngine.pause()
     }
 }

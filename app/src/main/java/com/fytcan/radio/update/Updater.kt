@@ -23,11 +23,12 @@ import java.io.File
 
 /**
  * Tự cập nhật từ trang phát hành công khai của repo (version.json + RadioViet.apk).
- * App tải APK, kiểm đúng gói và mới hơn, rồi mở trình cài của Android (người dùng bấm Cập nhật một lần).
+ * Mở app là kiểm (tối đa 30 phút một lần, và mỗi giờ khi app đang mở); có bản mới thì tự tải về,
+ * tải xong hiện bảng "Cài ngay". Android vẫn cần người dùng bấm Cập nhật một lần (không cài ngầm được).
  */
 object Updater {
     private const val TAG = "RadioViet"
-    private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
+    private const val CHECK_EVERY_MS = 30 * 60 * 1000L
 
     data class Info(val versionCode: Long, val versionName: String, val notes: String, val apk: String)
 
@@ -37,6 +38,8 @@ object Updater {
         data class UpToDate(val current: String) : State
         data class Available(val info: Info) : State
         data class Downloading(val percent: Int) : State
+        /** Đã tải xong, chờ người dùng bấm Cài. */
+        data class Ready(val info: Info, val file: File) : State
         data object WaitingUser : State
         data class Error(val message: String) : State
     }
@@ -53,13 +56,34 @@ object Updater {
     /** Kiểm bản mới (bấm trong Cài đặt). */
     fun check(c: Context) = scope.launch { checkNow(c.applicationContext) }
 
-    /** Mở app: tối đa 6 giờ kiểm một lần. */
+    /** Mở app (và mỗi giờ khi đang mở): kiểm bản mới, có thì tự tải về để sẵn. Tối đa 30 phút kiểm một lần. */
     fun checkOccasionally(c: Context) {
-        val sp = c.getSharedPreferences("update", Context.MODE_PRIVATE)
+        val app = c.applicationContext
+        if (_state.value is State.Downloading || _state.value is State.Ready || _state.value is State.WaitingUser) return
+        val sp = app.getSharedPreferences("update", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (now - sp.getLong("last_check", 0) < CHECK_EVERY_MS) return
         sp.edit().putLong("last_check", now).apply()
-        check(c)
+        scope.launch {
+            val info = checkNow(app) ?: return@launch
+            runCatching { prepare(app, info) }.onFailure {
+                Log.w(TAG, "Tải bản mới lỗi", it)
+                _state.value = State.Available(info)
+            }
+        }
+    }
+
+    /** Bản người dùng bấm "Để sau" (không hỏi lại trong lần mở app này). */
+    @Volatile var postponed: Long = 0
+
+    /** Tải APK về và kiểm tra, xong thì trạng thái Ready. */
+    private fun prepare(app: Context, info: Info): File {
+        val f = File(app.cacheDir, "update.apk")
+        download(BuildConfig.UPDATE_BASE + info.apk, f)
+        val pi = app.packageManager.getPackageArchiveInfo(f.path, 0) ?: error("File tải về không phải APK")
+        check(pi.packageName == app.packageName) { "APK sai gói: ${pi.packageName}" }
+        _state.value = State.Ready(info, f)
+        return f
     }
 
     private fun checkNow(c: Context): Info? {
@@ -89,10 +113,9 @@ object Updater {
         }
         scope.launch {
             runCatching {
-                val f = File(app.cacheDir, "update.apk")
-                download(BuildConfig.UPDATE_BASE + info.apk, f)
-                val pi = app.packageManager.getPackageArchiveInfo(f.path, 0) ?: error("File tải về không phải APK")
-                check(pi.packageName == app.packageName) { "APK sai gói: ${pi.packageName}" }
+                val ready = _state.value as? State.Ready
+                val f = if (ready != null && ready.info.versionCode == info.versionCode && ready.file.exists()) ready.file
+                else prepare(app, info)
                 _state.value = State.WaitingUser
                 startSession(app, f)
             }.onFailure {

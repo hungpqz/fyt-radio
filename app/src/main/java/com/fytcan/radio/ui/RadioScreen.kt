@@ -39,6 +39,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +68,7 @@ import com.fytcan.radio.data.Store
 import com.fytcan.radio.player.RadioEngine
 import com.fytcan.radio.player.RadioEngine.Phase
 import com.fytcan.radio.update.Updater
+import com.fytcan.radio.news.NewsReader
 
 enum class Tab(val label: String) { ALL("Tất cả"), FAV("Yêu thích"), RECENT("Gần đây"), SEARCH("Tìm kênh") }
 
@@ -72,28 +76,96 @@ enum class Tab(val label: String) { ALL("Tất cả"), FAV("Yêu thích"), RECEN
 fun RadioScreen() {
     val ui by RadioEngine.ui.collectAsStateWithLifecycle()
     val lib by Store.library.collectAsStateWithLifecycle()
+    val news by NewsReader.state.collectAsStateWithLifecycle()
+    val ambient by UiBus.ambient.collectAsStateWithLifecycle()
     var settings by remember { mutableStateOf(false) }
-    val hue = ui.station?.hue ?: 222f
+    var mode by rememberSaveable { mutableStateOf(Mode.RADIO) }
+    // Bản tin bắt đầu đọc (kể cả từ phím vô lăng): chuyển sang màn Tin tức.
+    LaunchedEffect(news.phase) { if (news.phase == NewsReader.Phase.LOADING) mode = Mode.NEWS }
+    val set by Store.settings.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    // Không chạm đủ lâu: tự vào màn tối. Khi đang mở: kiểm bản mới định kỳ.
+    LaunchedEffect(set.ambientMinutes) {
+        while (true) {
+            delay(5_000)
+            val idle = SystemClock.uptimeMillis() - UiBus.lastTouch
+            if (set.ambientMinutes > 0 && !UiBus.ambient.value && idle > set.ambientMinutes * 60_000L) UiBus.ambient.value = true
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) { delay(60 * 60_000L); Updater.checkOccasionally(ctx) }
+    }
+    val hue = if (mode == Mode.NEWS) 205f else ui.station?.hue ?: 222f
     Box(Modifier.fillMaxSize()) {
-        Backdrop(hue, ui.phase == Phase.PLAYING)
+        Backdrop(hue, ui.phase == Phase.PLAYING || news.phase == NewsReader.Phase.READING)
         BoxWithConstraints(Modifier.fillMaxSize().padding(20.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
             val wideArt = (maxHeight * 0.40f).coerceIn(140.dp, 280.dp)
             val tallArt = (maxWidth * 0.42f).coerceIn(120.dp, 240.dp)
+            val left: @Composable (Modifier, Dp) -> Unit = { m, art ->
+                if (mode == Mode.NEWS) NewsNow(news, hue, m) else NowPlaying(ui, lib, m, art)
+            }
+            val right: @Composable (Modifier) -> Unit = { m ->
+                Column(m) {
+                    TopBar(mode, hue, onMode = { mode = it }, onSettings = { settings = true })
+                    Spacer(Modifier.height(14.dp))
+                    if (mode == Mode.NEWS) NewsList(news, hue, Modifier.fillMaxSize()) else Browser(ui, lib, Modifier.fillMaxSize())
+                }
+            }
             if (wide) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    NowPlaying(ui, lib, Modifier.weight(0.42f).fillMaxHeight(), artSize = wideArt)
-                    Browser(ui, lib, Modifier.weight(0.58f).fillMaxHeight()) { settings = true }
+                    left(Modifier.weight(0.42f).fillMaxHeight(), wideArt)
+                    right(Modifier.weight(0.58f).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    NowPlaying(ui, lib, Modifier.fillMaxWidth(), artSize = tallArt)
-                    Browser(ui, lib, Modifier.weight(1f).fillMaxWidth()) { settings = true }
+                    left(Modifier.fillMaxWidth(), tallArt)
+                    right(Modifier.weight(1f).fillMaxWidth())
                 }
             }
         }
         if (settings) SettingsDialog(lib) { settings = false }
+        UpdatePrompt()
+        if (ambient) AmbientScreen(onExit = { UiBus.ambient.value = false })
     }
+}
+
+/** Thanh trên: tên app, Radio / Tin tức, đồng hồ, màn tối, cài đặt. */
+@Composable
+private fun TopBar(mode: Mode, hue: Float, onMode: (Mode) -> Unit, onSettings: () -> Unit) {
+    val now by clockFlow().collectAsStateWithLifecycle(System.currentTimeMillis())
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(RIcons.Waves, null, tint = hueColor(hue, 0.45f, 1f), modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(10.dp))
+        Mode.entries.forEach { m ->
+            Pill(m.label, mode == m, hue, big = true) { onMode(m) }
+            Spacer(Modifier.width(8.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Text(hhmm(now), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(12.dp))
+        RoundButton(RIcons.Moon, 48.dp) { UiBus.ambient.value = true }
+        Spacer(Modifier.width(8.dp))
+        RoundButton(RIcons.Settings, 48.dp, onClick = onSettings)
+    }
+}
+
+/** Bản mới đã tải xong: hỏi cài ngay. */
+@Composable
+private fun UpdatePrompt() {
+    val st by Updater.state.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val r = st as? Updater.State.Ready ?: return
+    if (Updater.postponed == r.info.versionCode) return
+    var hide by remember(r.info.versionCode) { mutableStateOf(false) }
+    if (hide) return
+    AlertDialog(
+        onDismissRequest = { Updater.postponed = r.info.versionCode; hide = true },
+        title = { Text("Có bản mới ${r.info.versionName}", fontWeight = FontWeight.Bold) },
+        text = { Text("Đã tải sẵn. ${r.info.notes}".trim(), color = Muted) },
+        confirmButton = { TextButton(onClick = { Updater.install(ctx, r.info) }) { Text("Cài ngay") } },
+        dismissButton = { TextButton(onClick = { Updater.postponed = r.info.versionCode; hide = true }) { Text("Để sau") } },
+    )
 }
 
 // ---------------- Đang phát ----------------
@@ -158,7 +230,7 @@ private fun PlayButton(ui: RadioEngine.Ui, size: Dp) {
 }
 
 @Composable
-private fun RoundButton(icon: ImageVector, size: Dp, tint: Color = Ink, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun RoundButton(icon: ImageVector, size: Dp, tint: Color = Ink, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.size(size).clip(CircleShape).background(Color.White.copy(alpha = 0.08f))
             .clickable(enabled = enabled, onClick = onClick),
@@ -171,21 +243,15 @@ private fun RoundButton(icon: ImageVector, size: Dp, tint: Color = Ink, enabled:
 // ---------------- Danh sách kênh ----------------
 
 @Composable
-private fun Browser(ui: RadioEngine.Ui, lib: Library, modifier: Modifier, openSettings: () -> Unit) {
+private fun Browser(ui: RadioEngine.Ui, lib: Library, modifier: Modifier) {
     var tab by rememberSaveable { mutableStateOf(if (lib.favorites.isNotEmpty()) Tab.FAV else Tab.ALL) }
     var genre by rememberSaveable { mutableStateOf<Genre?>(null) }
     val update by Updater.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(RIcons.Waves, null, tint = hueColor(ui.station?.hue ?: 220f, 0.45f, 1f), modifier = Modifier.size(30.dp))
-            Spacer(Modifier.width(10.dp))
-            Text("Radio Việt", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            RoundButton(RIcons.Settings, 48.dp, onClick = openSettings)
-        }
         (update as? Updater.State.Available)?.let { a ->
             Row(
-                Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Good.copy(alpha = 0.16f))
+                Modifier.padding(bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Good.copy(alpha = 0.16f))
                     .clickable { Updater.install(ctx, a.info) }.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -193,7 +259,6 @@ private fun Browser(ui: RadioEngine.Ui, lib: Library, modifier: Modifier, openSe
                 Text("Cập nhật", color = Good, fontWeight = FontWeight.Black)
             }
         }
-        Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tab.entries.forEach { t ->
                 val count = when (t) { Tab.FAV -> lib.favorites.size; else -> 0 }
