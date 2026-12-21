@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Biểu tượng: điểm phát + ba vòng sóng hai bên. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,54m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M42,42a17,17 0,0 0,0 24M66,42a17,17 0,0 1,0 24" />
+    <path android:strokeColor="#CCFFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M35,35a27,27 0,0 0,0 38M73,35a27,27 0,0 1,0 38" />
+    <path android:strokeColor="#88FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M28,28a37,37 0,0 0,0 52M80,28a37,37 0,0 1,0 52" />
+</vector>

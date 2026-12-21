@@ -1,0 +1,45 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test logic
+        run: ./gradlew :core:test --console=plain
+
+      - name: Build APK
+        # versionCode = 1000 + số lần chạy: luôn tăng để app tự cập nhật nhận ra bản mới.
+        run: |
+          ./gradlew assembleRelease -PciBuild=${{ github.run_number }} --console=plain
+          cp app/build/outputs/apk/release/app-release.apk RadioViet.apk
+
+      - name: Publish "latest" release (dùng cho tự cập nhật trong app)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CODE=$((1000 + ${{ github.run_number }}))
+          NAME=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)-b${{ github.run_number }}
+          MSG=$(git log -1 --pretty=%s | sed 's/"/\\"/g')
+          printf '{"versionCode": %s, "versionName": "%s", "notes": "%s", "apk": "RadioViet.apk"}\n' "$CODE" "$NAME" "$MSG" > version.json
+          cat version.json
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest RadioViet.apk version.json \
+            --title "Radio Việt $NAME" \
+            --notes "$MSG"
