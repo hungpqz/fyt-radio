@@ -78,14 +78,16 @@ fun RadioScreen() {
         Backdrop(hue, ui.phase == Phase.PLAYING)
         BoxWithConstraints(Modifier.fillMaxSize().padding(20.dp)) {
             val wide = maxWidth > maxHeight * 1.15f
+            val wideArt = (maxHeight * 0.40f).coerceIn(140.dp, 280.dp)
+            val tallArt = (maxWidth * 0.42f).coerceIn(120.dp, 240.dp)
             if (wide) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    NowPlaying(ui, lib, Modifier.weight(0.42f).fillMaxHeight(), artSize = (maxHeight * 0.40f).coerceIn(140.dp, 280.dp))
+                    NowPlaying(ui, lib, Modifier.weight(0.42f).fillMaxHeight(), artSize = wideArt)
                     Browser(ui, lib, Modifier.weight(0.58f).fillMaxHeight()) { settings = true }
                 }
             } else {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    NowPlaying(ui, lib, Modifier.fillMaxWidth(), artSize = (maxWidth * 0.42f).coerceIn(120.dp, 240.dp))
+                    NowPlaying(ui, lib, Modifier.fillMaxWidth(), artSize = tallArt)
                     Browser(ui, lib, Modifier.weight(1f).fillMaxWidth()) { settings = true }
                 }
             }

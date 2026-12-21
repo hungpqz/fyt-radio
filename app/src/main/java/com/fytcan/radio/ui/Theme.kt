@@ -58,22 +58,22 @@ object RIcons {
     }
     val Heart = icon("heart") {
         moveTo(12f, 20.5f)
-        cubicTo(5f, 15.5f, 2.5f, 12.2f, 2.5f, 8.6f)
-        cubicTo(2.5f, 5.6f, 4.8f, 3.5f, 7.6f, 3.5f)
-        cubicTo(9.4f, 3.5f, 11f, 4.5f, 12f, 6f)
-        cubicTo(13f, 4.5f, 14.6f, 3.5f, 16.4f, 3.5f)
-        cubicTo(19.2f, 3.5f, 21.5f, 5.6f, 21.5f, 8.6f)
-        cubicTo(21.5f, 12.2f, 19f, 15.5f, 12f, 20.5f)
+        curveTo(5f, 15.5f, 2.5f, 12.2f, 2.5f, 8.6f)
+        curveTo(2.5f, 5.6f, 4.8f, 3.5f, 7.6f, 3.5f)
+        curveTo(9.4f, 3.5f, 11f, 4.5f, 12f, 6f)
+        curveTo(13f, 4.5f, 14.6f, 3.5f, 16.4f, 3.5f)
+        curveTo(19.2f, 3.5f, 21.5f, 5.6f, 21.5f, 8.6f)
+        curveTo(21.5f, 12.2f, 19f, 15.5f, 12f, 20.5f)
         close()
     }
     val HeartOutline = icon("heart_outline", stroke = true) {
         moveTo(12f, 20f)
-        cubicTo(5.3f, 15.2f, 3f, 12.1f, 3f, 8.7f)
-        cubicTo(3f, 6f, 5.1f, 4f, 7.6f, 4f)
-        cubicTo(9.4f, 4f, 11f, 5.1f, 12f, 6.8f)
-        cubicTo(13f, 5.1f, 14.6f, 4f, 16.4f, 4f)
-        cubicTo(18.9f, 4f, 21f, 6f, 21f, 8.7f)
-        cubicTo(21f, 12.1f, 18.7f, 15.2f, 12f, 20f)
+        curveTo(5.3f, 15.2f, 3f, 12.1f, 3f, 8.7f)
+        curveTo(3f, 6f, 5.1f, 4f, 7.6f, 4f)
+        curveTo(9.4f, 4f, 11f, 5.1f, 12f, 6.8f)
+        curveTo(13f, 5.1f, 14.6f, 4f, 16.4f, 4f)
+        curveTo(18.9f, 4f, 21f, 6f, 21f, 8.7f)
+        curveTo(21f, 12.1f, 18.7f, 15.2f, 12f, 20f)
         close()
     }
     val Search = icon("search", stroke = true) {
